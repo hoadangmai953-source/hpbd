@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chúc mừng sinh nhật!</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 38%, #fffef9 0%, #f7ebd2 48%, #e2be7b 86%, #cfa352 100%);
+      color: #3d2f14;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .top-controls {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .theme-picker {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 252, 245, 0.92);
+      border: 1px solid rgba(156, 114, 34, 0.35);
+      padding: 6px 10px;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(122, 88, 22, 0.12);
+    }
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .swatch.active { transform: scale(1.2); box-shadow: 0 0 0 2px #8f6011; }
+
+    .music-toggle, .song-select {
+      border: 1px solid rgba(156, 114, 34, 0.45);
+      background: rgba(255, 252, 245, 0.94);
+      color: #6b4d14;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(122, 88, 22, 0.14);
+    }
+    .song-select { outline: none; }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 64px 18px 26px;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    .hidden { display: none !important; }
+
+    .header-title {
+      font-size: clamp(24px, 4vw, 38px);
+      font-weight: 700;
+      color: #fffaf0;
+      text-shadow: 0 2px 18px rgba(130, 88, 16, 0.55), 0 0 28px rgba(255, 226, 150, 0.7);
+      letter-spacing: 0.6px;
+      text-align: center;
+      z-index: 5;
+    }
+
+    #cakeCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+      z-index: 2;
+    }
+    #cakeCanvas.dragging { cursor: grabbing; }
+
+    .cake-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 5;
+      pointer-events: auto;
+    }
+    .cake-hint {
+      font-size: 13.5px;
+      color: #5c400c;
+      background: rgba(255, 252, 245, 0.92);
+      border: 1px solid rgba(184, 132, 30, 0.4);
+      padding: 7px 16px;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(130, 88, 16, 0.12);
+      text-align: center;
+    }
+
+    /* Popup lời chúc dạng thiệp champagne – gold */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(38, 28, 10, 0.56);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 20;
+    }
+    .wish-modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fffefa 0%, #fbf2df 100%);
+      border: 1.5px solid #d4a437;
+      border-radius: 24px;
+      padding: 30px 28px 26px;
+      text-align: center;
+      box-shadow: 0 28px 70px rgba(74, 51, 10, 0.36), inset 0 0 0 5px rgba(255, 253, 247, 0.9), inset 0 0 0 6px rgba(212, 164, 55, 0.28);
+      animation: popIn 0.32s ease;
+    }
+    .wish-crown {
+      font-size: 12px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #a47216;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .wish-modal h2 {
+      font-size: clamp(23px, 3.8vw, 28px);
+      font-weight: 700;
+      color: #6b4a10;
+      margin-bottom: 10px;
+    }
+    .wish-divider {
+      width: 110px;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, #c8962e, transparent);
+      margin: 0 auto 20px;
+    }
+    .wish-paragraphs {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      margin-bottom: 20px;
+    }
+    .wish-paragraphs p {
+      font-size: 15px;
+      line-height: 1.78;
+      color: #3f2f16;
+      text-indent: 1.4em;
+      opacity: 0;
+      transform: translateY(8px);
+      animation: lineFade 0.5s ease forwards;
+    }
+    .wish-sign {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: #8c5a10;
+      margin-bottom: 22px;
+      text-align: right;
+      opacity: 0;
+      animation: lineFade 0.6s ease 0.7s forwards;
+    }
+    .btn-gold {
+      border: none;
+      background: linear-gradient(135deg, #e0b243, #ad7717);
+      color: #fffdf8;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 11px 28px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(173, 119, 23, 0.38);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-gold:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+    .gallery-strip {
+      width: 100%;
+      max-width: 1200px;
+      overflow: hidden;
+      padding: 22px 0;
+      z-index: 5;
+      pointer-events: auto;
+      mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+    }
+    .gallery-track {
+      display: flex;
+      gap: 18px;
+      width: max-content;
+      align-items: center;
+      animation: marqueeScroll 24s linear infinite;
+    }
+    .gallery-strip:hover .gallery-track { animation-play-state: paused; }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .polaroid {
+      flex: 0 0 auto;
+      width: clamp(140px, 18vw, 195px);
+      background: #fffdf9;
+      border: 1px solid #e2c88d;
+      padding: 8px 8px 22px;
+      border-radius: 6px;
+      box-shadow: 0 12px 26px rgba(122, 88, 22, 0.2);
+      cursor: pointer;
+      transition: transform 0.22s ease;
+    }
+    .polaroid:nth-child(odd) { transform: rotate(-2deg); }
+    .polaroid:nth-child(even) { transform: rotate(2deg); }
+    .polaroid:hover { transform: scale(1.06) rotate(0deg); z-index: 2; }
+    .polaroid img {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      border-radius: 4px;
+      display: block;
+    }
+
+    .bottom-bar { display: flex; gap: 12px; z-index: 5; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
+    .btn-ghost {
+      border: 1px solid rgba(156, 114, 34, 0.45);
+      background: rgba(255, 252, 245, 0.92);
+      color: #6b4d14;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 19, 8, 0.78);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      z-index: 30;
+    }
+    .lightbox-card {
+      background: #fffdf9;
+      border: 1.5px solid #e2c88d;
+      padding: 12px 12px 22px;
+      border-radius: 12px;
+      max-width: min(90vw, 440px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      animation: popIn 0.25s ease;
+    }
+    .lightbox-card img {
+      width: 100%;
+      max-height: 68vh;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+    }
+    .lightbox-caption {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: #6b4d14;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.93) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes lineFade {
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-controls">
+    <div id="themePicker" class="theme-picker" title="Đổi màu hạt bánh"></div>
+    <select id="songSelect" class="song-select" title="Chọn giai điệu">
+      <option value="musicbox" selected>♪ Hộp nhạc dịu dàng</option>
+      <option value="hpbd">♪ Happy Birthday</option>
+    </select>
+    <button id="musicToggleBtn" class="music-toggle" type="button">🎵 Bật nhạc</button>
+  </div>
+  <audio id="bgmAudio" loop preload="auto"></audio>
+
+  <section id="cakeScreen" class="screen">
+    <h1 class="header-title">Chúc mừng sinh nhật!</h1>
+    <div class="cake-bottom">
+      <div class="cake-hint">Kéo để xoay bánh 360° · Chạm nhẹ vào bánh để tắt nến</div>
+      <button id="blowCandleBtn" class="btn-gold" type="button">Tắt nến & mở thư</button>
+    </div>
+  </section>
+  <canvas id="cakeCanvas"></canvas>
+
+  <div id="wishModal" class="modal-backdrop hidden">
+    <div class="wish-modal">
+      <div class="wish-crown">✦ Happy Birthday ✦</div>
+      <h2>Gửi Anh Yêu</h2>
+      <div class="wish-divider"></div>
+      <div id="wishParagraphs" class="wish-paragraphs"></div>
+      <div id="wishSign" class="wish-sign"></div>
+      <button id="closeWishBtn" class="btn-gold" type="button">Xem ảnh kỷ niệm</button>
+    </div>
+  </div>
+
+  <section id="galleryScreen" class="screen hidden">
+    <h1 class="header-title">Chúc mừng sinh nhật!</h1>
+    <div id="galleryStrip" class="gallery-strip">
+      <div id="galleryTrack" class="gallery-track"></div>
+    </div>
+    <div class="bottom-bar">
+      <button id="viewFeaturedBtn" class="btn-gold" type="button">Xem ảnh đẹp</button>
+      <button id="replayBtn" class="btn-ghost" type="button">Xem lại từ đầu</button>
+    </div>
+  </section>
+
+  <div id="lightbox" class="lightbox hidden">
+    <div class="lightbox-card">
+      <img id="lightboxImg" src="" alt="Ảnh kỷ niệm" />
+      <div id="lightboxCaption" class="lightbox-caption"></div>
+    </div>
+    <div class="bottom-bar">
+      <button id="nextPhotoBtn" class="btn-gold" type="button">Ảnh tiếp theo</button>
+      <button id="closeLightboxBtn" class="btn-ghost" type="button">Đóng</button>
+    </div>
+  </div>
+
+  <script>
+    const PARTICLE_THEMES = {
+      champagne: {
+        name: "Kem champagne – Gold",
+        swatch: "#c8962e",
+        colors: ["#fffdf7", "#f4e3b8", "#dfb24e", "#b7821e", "#6e480a"]
+      },
+      rose: {
+        name: "Hồng pastel – Gold",
+        swatch: "#e06d88",
+        colors: ["#fff7f9", "#f7c7d4", "#e37c96", "#c45371", "#7e3d10"]
+      },
+      berry: {
+        name: "Socola – Gold",
+        swatch: "#7b4834",
+        colors: ["#f9ece6", "#d8b49b", "#9b624b", "#5d3222", "#d4a437"]
+      },
+      mint: {
+        name: "Mint – Gold",
+        swatch: "#429b86",
+        colors: ["#f2fcf9", "#bce7dc", "#57ad98", "#286b5b", "#c8962e"]
+      }
+    };
+
+    const CONFIG = {
+      defaultTheme: "champagne",
+      musicUrl: "",
+      wishParagraphs: [
+        "Hôm nay là một ngày vô cùng đặc biệt, không chỉ là sinh nhật anh mà còn là ngày thế giới này đã có thêm một người rất tuyệt vời, người đã xuất hiện trong thanh xuân của em cũng là người em muốn mãi ở bên cạnh.",
+        "Em cảm ơn vì đã có anh trong cuộc đời này, vì những cái ôm, sự quan tâm và cả tình yêu của anh dành cho em. Anh trong mắt em là một người vô cùng hoàn hảo và là người em yêu thương nhất.",
+        "Mong rằng tuổi mới sẽ mang đến cho anh thật nhiều điều tốt đẹp và thuận lợi, anh luôn khỏe mạnh, công việc thuận lợi và đặc biệt là luôn vui vẻ. Dù cuộc sống có lúc thăng trầm, anh luôn vững vàng, và em luôn ở bên anh, yêu anh và ủng hộ anh rất nhiều.",
+        "Anh sống vui vẻ, hạnh phúc và luôn là chính anh, và anh luôn xứng đáng được yêu thương và trân trọng.",
+        "Em luôn yêu anh và mỗi ngày em đều yêu anh hơn ngày hôm trước. Chúc anh sinh nhật thật trọn vẹn và vui vẻ."
+      ],
+      wishSign: "Em yêu anh và thương anh rất nhiều",
+      photos: [
+        { src: "https://i.ibb.co/Y7x47446/f5896e77-dd34-477e-8923-1872a08b1a8a.jpg", caption: "Khoảnh khắc 1" },
+        { src: "https://i.ibb.co/B20zhBFm/db3268db-c7e8-405b-9332-794f99acc264.jpg", caption: "Khoảnh khắc 2" },
+        { src: "https://i.ibb.co/GNHvsNW/34d9762c-2dd0-4968-9307-e6ee7233c2a8.jpg", caption: "Khoảnh khắc 3" },
+        { src: "https://i.ibb.co/hJkRXVV1/9d58b958-69b4-4006-8753-9b9d5dc7acd7.jpg", caption: "Khoảnh khắc 4" },
+        { src: "https://i.ibb.co/8n5rC2qC/1efd1e72-a0ce-4285-b11b-6bb61143aa92.jpg", caption: "Khoảnh khắc 5" }
+      ]
+    };
+
+    const wishParagraphsEl = document.getElementById("wishParagraphs");
+    function renderWishText() {
+      wishParagraphsEl.innerHTML = "";
+      CONFIG.wishParagraphs.forEach((text, i) => {
+        const p = document.createElement("p");
+        p.textContent = text;
+        p.style.animationDelay = `${0.12 + i * 0.14}s`;
+        wishParagraphsEl.appendChild(p);
+      });
+      document.getElementById("wishSign").textContent = CONFIG.wishSign;
+    }
+    renderWishText();
+
+    let currentTheme = PARTICLE_THEMES[CONFIG.defaultTheme] ? CONFIG.defaultTheme : "champagne";
+    const themePicker = document.getElementById("themePicker");
+
+    function renderThemePicker() {
+      themePicker.innerHTML = "";
+      Object.entries(PARTICLE_THEMES).forEach(([key, t]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch" + (key === currentTheme ? " active" : "");
+        btn.style.background = t.swatch;
+        btn.title = t.name;
+        btn.addEventListener("click", () => {
+          currentTheme = key;
+          renderThemePicker();
+          if (!exploded) buildCakeParticles(true);
+        });
+        themePicker.appendChild(btn);
+      });
+    }
+    renderThemePicker();
+
+    // --- NHẠC NỀN TỰ TẠO (HỘP NHẠC CÓ HỢP ÂM + REVERB NHẸ) ---
+    const bgmAudio = document.getElementById("bgmAudio");
+    const musicToggleBtn = document.getElementById("musicToggleBtn");
+    const songSelect = document.getElementById("songSelect");
+    let useSynth = true;
+    let synthPlaying = false;
+    let synthTimer = null;
+    let audioCtx = null;
+    let reverbNode = null;
+
+    if (CONFIG.musicUrl) {
+      useSynth = false;
+      bgmAudio.src = CONFIG.musicUrl;
+      bgmAudio.addEventListener("error", () => { useSynth = true; });
+    }
+
+    const HPBD_NOTES = [
+      [392.00, 0.35], [392.00, 0.35], [440.00, 0.7], [392.00, 0.7], [523.25, 0.7], [493.88, 1.3],
+      [392.00, 0.35], [392.00, 0.35], [440.00, 0.7], [392.00, 0.7], [587.33, 0.7], [523.25, 1.3],
+      [392.00, 0.35], [392.00, 0.35], [783.99, 0.7], [659.25, 0.7], [523.25, 0.7], [493.88, 0.7], [440.00, 1.3],
+      [698.46, 0.35], [698.46, 0.35], [659.25, 0.7], [523.25, 0.7], [587.33, 0.7], [523.25, 1.5]
+    ];
+
+    // Giai điệu hộp nhạc dịu dàng (lấy cảm hứng Canon in D, đệm arpeggio)
+    const MUSICBOX_BARS = [
+      { bass: 146.83, arp: [293.66, 369.99, 440.00, 587.33, 440.00, 369.99] },
+      { bass: 110.00, arp: [220.00, 277.18, 329.63, 440.00, 329.63, 277.18] },
+      { bass: 123.47, arp: [246.94, 293.66, 369.99, 493.88, 369.99, 293.66] },
+      { bass: 98.00,  arp: [196.00, 246.94, 293.66, 392.00, 293.66, 246.94] },
+      { bass: 98.00,  arp: [196.00, 293.66, 369.99, 440.00, 369.99, 293.66] },
+      { bass: 146.83, arp: [293.66, 369.99, 440.00, 587.33, 659.25, 587.33] },
+      { bass: 110.00, arp: [220.00, 329.63, 440.00, 554.37, 440.00, 329.63] },
+      { bass: 146.83, arp: [293.66, 440.00, 587.33, 739.99, 587.33, 440.00] }
+    ];
+
+    function ensureReverb(ctx) {
+      if (reverbNode) return reverbNode;
+      const len = ctx.sampleRate * 1.4;
+      const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buf.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.4);
+        }
+      }
+      const conv = ctx.createConvolver();
+      conv.buffer = buf;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.22;
+      conv.connect(wet);
+      wet.connect(ctx.destination);
+      reverbNode = conv;
+      return reverbNode;
+    }
+
+    function playTone(ctx, freq, start, dur, vol, type = "sine") {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(vol, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      gain.connect(ensureReverb(ctx));
+      osc.start(start);
+      osc.stop(start + dur + 0.04);
+    }
+
+    function playSynthLoop() {
+      if (!synthPlaying) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      if (songSelect.value === "musicbox") {
+        const step = 0.36;
+        let offset = 0;
+        MUSICBOX_BARS.forEach((bar) => {
+          playTone(audioCtx, bar.bass, now + offset, step * 5.8, 0.045, "sine");
+          bar.arp.forEach((freq, idx) => {
+            playTone(audioCtx, freq, now + offset + idx * step, step * 1.45, 0.055, "triangle");
+          });
+          offset += bar.arp.length * step;
+        });
+        synthTimer = setTimeout(playSynthLoop, offset * 1000 + 250);
+      } else {
+        let offset = 0;
+        HPBD_NOTES.forEach(([freq, dur]) => {
+          playTone(audioCtx, freq, now + offset, dur * 0.92, 0.075, "triangle");
+          offset += dur;
+        });
+        synthTimer = setTimeout(playSynthLoop, offset * 1000 + 500);
+      }
+    }
+
+    function stopSynth() { synthPlaying = false; clearTimeout(synthTimer); }
+    function isMusicPlaying() { return useSynth ? synthPlaying : !bgmAudio.paused; }
+    function updateMusicButton() { musicToggleBtn.textContent = isMusicPlaying() ? "🔊 Tắt nhạc" : "🎵 Bật nhạc"; }
+
+    async function startMusic() {
+      if (!useSynth && CONFIG.musicUrl) {
+        try { await bgmAudio.play(); updateMusicButton(); return; }
+        catch { useSynth = true; }
+      }
+      synthPlaying = true;
+      playSynthLoop();
+      updateMusicButton();
+    }
+
+    songSelect.addEventListener("change", () => {
+      if (synthPlaying) {
+        stopSynth();
+        synthPlaying = true;
+        playSynthLoop();
+      }
+    });
+
+    musicToggleBtn.addEventListener("click", () => {
+      if (isMusicPlaying()) {
+        if (useSynth) stopSynth();
+        else bgmAudio.pause();
+        updateMusicButton();
+      } else {
+        startMusic();
+      }
+    });
+
+    // --- BÁNH HẠT 3D XOAY 360° ---
+    const canvas = document.getElementById("cakeCanvas");
+    const ctx = canvas.getContext("2d");
+    const cakeScreen = document.getElementById("cakeScreen");
+    const wishModal = document.getElementById("wishModal");
+    const galleryScreen = document.getElementById("galleryScreen");
+    const galleryTrack = document.getElementById("galleryTrack");
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+    const lightboxCaption = document.getElementById("lightboxCaption");
+
+    let particles = [];
+    let auraDots = [];
+    let sparkles = [];
+    let exploded = false;
+    let photoIdx = 0;
+    let animId = null;
+
+    let rotY = 0.35;
+    let rotVel = 0.004;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragMoved = false;
+
+    function push3DPoint(x, y, z, color, size, isFlame, assemble, isSparkle = false) {
+      const spread = 240;
+      const a = Math.random() * Math.PI * 2;
+      particles.push({
+        tx: x, ty: y, tz: z,
+        x: assemble ? x + Math.cos(a) * spread : x,
+        y: assemble ? y + (Math.random() - 0.5) * spread : y,
+        z: assemble ? z + Math.sin(a) * spread : z,
+        vx: 0, vy: 0, vz: 0,
+        color, size, isFlame, isSparkle,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    function buildCakeParticles(assemble = true) {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const palette = PARTICLE_THEMES[currentTheme].colors;
+      const [cCream, cLight, cMid, cDeep, cDark] = palette;
+
+      particles = [];
+      auraDots = [];
+      sparkles = [];
+
+      // Hạt lấp lánh bay quanh bánh + tia sao 4 cánh
+      for (let i = 0; i < 140; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 165 + Math.random() * 145;
+        auraDots.push({
+          x: Math.cos(a) * r,
+          y: (Math.random() - 0.58) * 255,
+          z: Math.sin(a) * r,
+          size: 0.9 + Math.random() * 1.9,
+          color: i % 3 === 0 ? "#fffbe6" : (i % 2 === 0 ? cCream : cMid),
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2 + Math.random() * 0.2;
+        const r = 150 + Math.random() * 90;
+        sparkles.push({
+          x: Math.cos(a) * r,
+          y: -115 + Math.random() * 210,
+          z: Math.sin(a) * r,
+          size: 5 + Math.random() * 6,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Đĩa bánh 3D + viền chân đế
+      for (let ring = 0; ring < 8; ring++) {
+        const r = 134 + ring * 13;
+        const count = 104 + ring * 22;
+        const yPlate = ring < 2 ? 105 : 96;
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2;
+          const col = ring === 0 || ring === 7 ? cDark : (ring === 6 ? "#fffbe6" : (i % 2 === 0 ? cCream : cMid));
+          push3DPoint(Math.cos(a) * r, yPlate, Math.sin(a) * r, col, ring === 6 ? 1.8 : 1.35, false, assemble);
+        }
+      }
+
+      // 3 tầng bánh 3D + viền ngọc trai + dải ruy băng giữa tầng
+      const tiers = [
+        { yBot: 92, yTop: 36, r: 126, drips: 12 },
+        { yBot: 36, yTop: -14, r: 96, drips: 10 },
+        { yBot: -14, yTop: -58, r: 68, drips: 8 }
+      ];
+
+      tiers.forEach((t, tIdx) => {
+        const ringCount = 98;
+        const hSteps = 16;
+        for (let h = 0; h <= hSteps; h++) {
+          const v = h / hSteps;
+          const y = t.yTop + v * (t.yBot - t.yTop);
+          for (let i = 0; i < ringCount; i++) {
+            const a = (i / ringCount) * Math.PI * 2;
+            const drip = (Math.sin(a * t.drips + tIdx) * 0.5 + 0.5) * 15;
+            const isCreamRim = v < 0.16 + (drip / (t.yBot - t.yTop)) * 0.68;
+            const isPearlLine = h === hSteps - 1 && i % 2 === 0;
+            const isRibbon = h === Math.floor(hSteps * 0.62) && i % 3 === 0;
+            const isBaseRim = v > 0.95;
+            const col = isPearlLine ? "#fffdf6" : (isRibbon ? "#f7df9c" : (isBaseRim ? cDark : (isCreamRim ? (i % 3 === 0 ? cLight : cCream) : (i % 5 === 0 ? cDeep : cMid))));
+            push3DPoint(Math.cos(a) * t.r, y, Math.sin(a) * t.r, col, isPearlLine ? 2.15 : (isRibbon ? 1.7 : (isCreamRim ? 1.45 : 1.3)), false, assemble);
+          }
+        }
+
+        for (let rad = 10; rad <= t.r; rad += 12) {
+          const n = Math.max(14, Math.floor(rad * 0.54));
+          for (let i = 0; i < n; i++) {
+            const a = (i / n) * Math.PI * 2;
+            const col = rad > t.r - 12 ? cDark : (rad > t.r * 0.72 ? cMid : cCream);
+            push3DPoint(Math.cos(a) * rad, t.yTop, Math.sin(a) * rad, col, 1.25, false, assemble);
+          }
+        }
+
+        // Hạt ngọc trai trang trí rải đều trên mặt tầng bánh
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2 + tIdx * 0.4;
+          const rDot = t.r * 0.54;
+          push3DPoint(Math.cos(a) * rDot, t.yTop - 3, Math.sin(a) * rDot, "#fffbe6", 2.35, false, assemble, true);
+        }
+      });
+
+      // 3 cây nến + hạt lửa
+      [
+        { x: -28, z: 0 },
+        { x: 18, z: 20 },
+        { x: 18, z: -20 }
+      ].forEach((c, cIdx) => {
+        for (let y = -104; y <= -58; y += 2.6) {
+          const stripe = Math.floor((-58 - y) / 7) % 2 === 0;
+          for (let a = 0; a < Math.PI * 2; a += 0.85) {
+            const col = stripe ? "#e5b84b" : "#fffdf7";
+            push3DPoint(c.x + Math.cos(a) * 4.6, y, c.z + Math.sin(a) * 4.6, col, 1.4, false, assemble);
+          }
+        }
+
+        for (let i = 0; i < 60; i++) {
+          const u = Math.random();
+          const spread = (1 - u * 0.85) * 7.2;
+          const fx = c.x + (Math.random() - 0.5) * spread;
+          const fy = -108 - u * 27;
+          const fz = c.z + (Math.random() - 0.5) * spread;
+          const fCol = u > 0.7 ? "#fffbe0" : (u > 0.34 ? "#ffcb47" : "#e37217");
+          push3DPoint(fx, fy, fz, fCol, 1.65 + (1 - u) * 0.95 + cIdx * 0.05, true, assemble);
+        }
+      });
+    }
+
+    function drawStar4(cx, cy, r, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "#fffdf2";
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const rad = i % 2 === 0 ? r : r * 0.22;
+        const a = (i * Math.PI) / 4;
+        const x = cx + Math.cos(a) * rad;
+        const y = cy + Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function animate(time) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h * 0.59;
+      const scale = Math.min(w, h) / 460;
+
+      if (!exploded && !isDragging) {
+        rotY += rotVel;
+        rotVel *= 0.992;
+        if (Math.abs(rotVel) < 0.0035) rotVel = rotVel >= 0 ? 0.0035 : -0.0035;
+      }
+
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+
+      const halo = ctx.createRadialGradient(cx, cy - 16 * scale, 10 * scale, cx, cy - 16 * scale, 285 * scale);
+      halo.addColorStop(0, "rgba(255, 254, 246, 0.95)");
+      halo.addColorStop(0.45, "rgba(245, 212, 132, 0.34)");
+      halo.addColorStop(1, "rgba(255, 253, 245, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 16 * scale, 285 * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      const projected = [];
+      let alive = 0;
+
+      if (!exploded) {
+        for (const d of auraDots) {
+          const rx = d.x * cosY - d.z * sinY;
+          const rz = d.x * sinY + d.z * cosY;
+          const fov = 560;
+          const depth = fov / (fov + rz + 180);
+          const pulse = 0.35 + 0.6 * Math.sin(time * 0.004 + d.phase);
+          projected.push({
+            sx: cx + rx * scale * depth,
+            sy: cy + (d.y + Math.sin(time * 0.0022 + d.phase) * 7) * scale * depth,
+            r: d.size * scale * depth,
+            z: rz,
+            color: d.color,
+            alpha: Math.max(0.12, pulse),
+            glow: true
+          });
+        }
+      }
+
+      for (const p of particles) {
+        if (!exploded) {
+          p.x += (p.tx - p.x) * 0.07;
+          p.y += (p.ty - p.y) * 0.07;
+          p.z += (p.tz - p.z) * 0.07;
+          alive++;
+        } else {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.z += p.vz;
+          p.vy += 0.13;
+          p.vx *= 0.986;
+          p.vz *= 0.986;
+          p.size *= 0.975;
+          if (p.size > 0.25) alive++;
+        }
+
+        if (p.size <= 0.25) continue;
+
+        const rx = p.x * cosY - p.z * sinY;
+        const rz = p.x * sinY + p.z * cosY;
+        const fov = 560;
+        const depth = fov / (fov + rz + 180);
+
+        const jitterX = p.isFlame && !exploded ? Math.sin(time * 0.014 + p.phase) * 2.6 : 0;
+        const jitterY = p.isFlame && !exploded ? Math.cos(time * 0.018 + p.phase) * 2.8 : 0;
+        const twinkle = p.isSparkle && !exploded ? 0.75 + 0.25 * Math.sin(time * 0.008 + p.phase) : 1;
+
+        projected.push({
+          sx: cx + (rx + jitterX) * scale * depth,
+          sy: cy + (p.y + jitterY) * scale * depth,
+          r: p.size * scale * depth * twinkle,
+          z: rz,
+          color: p.color,
+          alpha: Math.min(1, Math.max(0.3, 0.58 + depth * 0.42)),
+          glow: p.isFlame || p.isSparkle || exploded
+        });
+      }
+
+      projected.sort((a, b) => b.z - a.z);
+
+      for (const pt of projected) {
+        ctx.globalAlpha = pt.alpha;
+        if (pt.glow) {
+          ctx.shadowColor = pt.color;
+          ctx.shadowBlur = 8;
+        } else {
+          ctx.shadowBlur = 0;
+        }
+        ctx.beginPath();
+        ctx.arc(pt.sx, pt.sy, pt.r, 0, Math.PI * 2);
+        ctx.fillStyle = pt.color;
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+
+      if (!exploded) {
+        for (const s of sparkles) {
+          const rx = s.x * cosY - s.z * sinY;
+          const rz = s.x * sinY + s.z * cosY;
+          const fov = 560;
+          const depth = fov / (fov + rz + 180);
+          const alpha = Math.max(0, Math.sin(time * 0.0032 + s.phase)) * 0.85;
+          if (alpha > 0.08) {
+            drawStar4(cx + rx * scale * depth, cy + s.y * scale * depth, s.size * scale * depth, alpha);
+          }
+        }
+      }
+
+      if (exploded && alive === 0) {
+        canvas.classList.add("hidden");
+        cakeScreen.classList.add("hidden");
+        renderWishText();
+        wishModal.classList.remove("hidden");
+        cancelAnimationFrame(animId);
+        return;
+      }
+
+      animId = requestAnimationFrame(animate);
+    }
+
+    function triggerExplode() {
+      if (exploded) return;
+      exploded = true;
+      startMusic();
+      for (const p of particles) {
+        const len = Math.hypot(p.x, p.y - 10, p.z) || 1;
+        const speed = 2.8 + Math.random() * 9.2;
+        p.vx = (p.x / len) * speed + (Math.random() - 0.5) * 2.2;
+        p.vy = ((p.y - 10) / len) * speed - 3.6;
+        p.vz = (p.z / len) * speed + (Math.random() - 0.5) * 2.2;
+        if (Math.random() < 0.25) p.color = "#fffbe0";
+      }
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (exploded) return;
+      isDragging = true;
+      dragMoved = false;
+      dragStartX = e.clientX;
+      canvas.classList.add("dragging");
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - dragStartX;
+      if (Math.abs(dx) > 4) dragMoved = true;
+      rotVel = dx * 0.0045;
+      rotY += dx * 0.011;
+      dragStartX = e.clientX;
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (!isDragging) return;
+      isDragging = false;
+      canvas.classList.remove("dragging");
+      if (!dragMoved) triggerExplode();
+    });
+
+    document.getElementById("blowCandleBtn").addEventListener("click", triggerExplode);
+
+    function renderGallery() {
+      galleryTrack.innerHTML = "";
+      const doubled = [...CONFIG.photos, ...CONFIG.photos];
+      doubled.forEach((item, i) => {
+        const realIdx = i % CONFIG.photos.length;
+        const card = document.createElement("div");
+        card.className = "polaroid";
+        card.innerHTML = `<img src="${item.src}" alt="${item.caption}" />`;
+        card.addEventListener("click", () => openLightbox(realIdx));
+        galleryTrack.appendChild(card);
+      });
+      const seconds = Math.max(16, CONFIG.photos.length * 4);
+      galleryTrack.style.animationDuration = `${seconds}s`;
+    }
+
+    function openLightbox(idx) {
+      photoIdx = (idx + CONFIG.photos.length) % CONFIG.photos.length;
+      const item = CONFIG.photos[photoIdx];
+      lightboxImg.src = item.src;
+      lightboxCaption.textContent = item.caption;
+      lightbox.classList.remove("hidden");
+    }
+
+    document.getElementById("closeWishBtn").addEventListener("click", () => {
+      wishModal.classList.add("hidden");
+      renderGallery();
+      galleryScreen.classList.remove("hidden");
+    });
+
+    document.getElementById("viewFeaturedBtn").addEventListener("click", () => openLightbox(0));
+    document.getElementById("nextPhotoBtn").addEventListener("click", () => openLightbox(photoIdx + 1));
+    document.getElementById("closeLightboxBtn").addEventListener("click", () => lightbox.classList.add("hidden"));
+
+    document.getElementById("replayBtn").addEventListener("click", () => {
+      galleryScreen.classList.add("hidden");
+      lightbox.classList.add("hidden");
+      canvas.classList.remove("hidden");
+      cakeScreen.classList.remove("hidden");
+      exploded = false;
+      rotY = 0.35;
+      buildCakeParticles(true);
+      animId = requestAnimationFrame(animate);
+    });
+
+    window.addEventListener("resize", () => {
+      if (!exploded) buildCakeParticles(false);
+    });
+
+    buildCakeParticles(true);
+    animId = requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
